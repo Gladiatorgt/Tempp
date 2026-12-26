@@ -27,28 +27,21 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    html, body {
-      width: 100%;
-      min-height: 100%;
-      margin: 0;
-    }
-
     body {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      background-color: #F1F5F9;
+      background-color: #E2E8F0;
+      margin: 0;
       padding: 0;
       min-height: 100vh;
-      min-height: 100dvh;
       display: flex;
       justify-content: center;
     }
 
-    /* Full-viewport app shell */
+    /* Centered mobile-first app shell */
     .app-shell {
       width: 100%;
-      max-width: none;
+      max-width: 430px;
       min-height: 100vh;
-      min-height: 100dvh;
       background-color: #F1F5F9;
       position: relative;
       display: flex;
@@ -197,9 +190,8 @@
     }
   </style>
 </head>
-<body> 
-
-<div class="app-shell">
+<body>
+  <div class="app-shell">
 
     <!-- 1. Vibrant Blue App Bar -->
     <header class="sticky top-0 z-30 bg-[#2176FF] text-white px-4 py-3 flex items-center gap-3.5 shadow-md">
@@ -734,39 +726,6 @@
        Initialize Everything Reliably on DOMContentLoaded
     ---------------------------------------------------------- */
     document.addEventListener('DOMContentLoaded', () => {
-      // Fullscreen is requested on opening. Most browsers require a user gesture,
-      // so the visible button (and the first tap/key press) retries it.
-      const fullscreenBtn = document.getElementById('fullscreenBtn');
-
-      async function enterFullscreen() {
-        try {
-          if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-            await document.documentElement.requestFullscreen();
-          }
-        } catch (error) {
-          // Browser blocked automatic fullscreen; the user can tap the button.
-        }
-        if (document.fullscreenElement && fullscreenBtn) {
-          fullscreenBtn.style.display = 'none';
-        }
-      }
-
-      enterFullscreen();
-
-      fullscreenBtn.addEventListener('click', enterFullscreen);
-      document.addEventListener('fullscreenchange', () => {
-        fullscreenBtn.style.display = document.fullscreenElement ? 'none' : 'block';
-      });
-
-      // Retry on the first genuine user interaction, as required by many browsers.
-      const retryFullscreen = () => {
-        if (!document.fullscreenElement) enterFullscreen();
-        window.removeEventListener('pointerdown', retryFullscreen);
-        window.removeEventListener('keydown', retryFullscreen);
-      };
-      window.addEventListener('pointerdown', retryFullscreen, { once: true });
-      window.addEventListener('keydown', retryFullscreen, { once: true });
-
       // 1. Start reliable 5-minute countdown immediately
       startTimer();
 
