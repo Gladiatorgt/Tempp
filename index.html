@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#2176FF" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="Synthetic Metro Railways mobile e-ticket Progressive Web App frontend." />
+  <title>Booking Details - Indian Railways</title>
+
+  <!-- Inline PWA Web App Manifest -->
+  <link rel="manifest" href='data:application/manifest+json,{"name":"Metro Railways E-Ticket","short_name":"MetroRail","start_url":".","display":"standalone","background_color":"#F1F5F9","theme_color":"#2176FF"}' />
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      margin: 0;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #F1F5F9;
+      padding: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+    }
+
+    /* Full-viewport app shell */
+    .app-shell {
+      width: 100%;
+      max-width: none;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background-color: #F1F5F9;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.18);
+      overflow-x: hidden;
+    }
+
+    /* Dark diamond-patterned hero header */
+    .diamond-banner {
+      background-color: #1A1C23;
+      background-image:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.08) 25%, transparent 25%),
+        linear-gradient(225deg, rgba(255, 255, 255, 0.08) 25%, transparent 25%),
+        linear-gradient(45deg, rgba(255, 255, 255, 0.06) 25%, transparent 25%),
+        linear-gradient(315deg, rgba(255, 255, 255, 0.06) 25%, #1A1C23 25%);
+      background-position: 24px 0, 24px 0, 0 0, 0 0;
+      background-size: 48px 48px;
+      background-repeat: repeat;
+    }
+
+    /* Vertical rotated side labels */
+    .vertical-label {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      letter-spacing: 0.12em;
+    }
+
+    /* Countdown timer row: exact horizontal alignment */
+    .countdown-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      user-select: none;
+    }
+
+    .time-slot {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 66px;
+      height: 54px;
+      overflow: hidden;
+    }
+
+    .time-colon {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 54px;
+      line-height: 1;
+      transform: translateY(-2px);
+    }
+
+    .time-digit {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      will-change: transform, opacity;
+    }
+
+    /* Falling-into-place keyframe animations */
+    @keyframes fallIn {
+      0% {
+        transform: translateY(-110%);
+        opacity: 0;
+      }
+      100% {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    @keyframes fallOut {
+      0% {
+        transform: translateY(0);
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(110%);
+        opacity: 0;
+      }
+    }
+
+    .digit-enter {
+      animation: fallIn 350ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .digit-exit {
+      animation: fallOut 350ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Subtle ticket notch cutouts on left/right edges */
+    .ticket-notch-row {
+      position: relative;
+    }
+    .ticket-notch-row::before,
+    .ticket-notch-row::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      width: 14px;
+      height: 14px;
+      background-color: #F1F5F9;
+      border-radius: 9999px;
+      transform: translateY(-50%);
+      z-index: 2;
+    }
+    .ticket-notch-row::before {
+      left: -19px;
+      box-shadow: inset -1px 0 2px rgba(0, 0, 0, 0.05);
+    }
+    .ticket-notch-row::after {
+      right: -19px;
+      box-shadow: inset 1px 0 2px rgba(0, 0, 0, 0.05);
+    }
+
+    /* Smooth toast animation */
+    @keyframes toastSlideUp {
+      from {
+        opacity: 0;
+        transform: translate(-50%, 14px);
+      }
+      to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+    }
+    .toast-show {
+      animation: toastSlideUp 0.22s ease-out forwards;
+    }
+
+    /* Star button press transition */
+    .star-btn {
+      transition: transform 0.15s ease, color 0.15s ease;
+    }
+    .star-btn:active {
+      transform: scale(0.9);
+    }
+  </style>
+</head>
+<body>
+  <button id="fullscreenBtn" type="button"
+    style="position:fixed;right:12px;bottom:12px;z-index:9999;padding:10px 14px;border:0;border-radius:999px;background:#1d4ed8;color:#fff;font:600 13px Inter, sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.22);">
+    Enter Fullscreen
+  </button>
+
+  <div class="app-shell">
+
+    <!-- 1. Vibrant Blue App Bar -->
+    <header class="sticky top-0 z-30 bg-[#2176FF] text-white px-4 py-3 flex items-center gap-3.5 shadow-md">
+      <button
+        type="button"
+        id="backBtn"
+        aria-label="Go back"
+        class="w-10 h-10 rounded-full border-2 border-white/90 flex items-center justify-center hover:bg-white/15 active:scale-95 transition shrink-0"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+        </svg>
+      </button>
+      <div class="leading-tight min-w-0">
+        <h1 class="text-[19px] font-bold tracking-tight">Booking Details</h1>
+        <p class="text-[13px] text-blue-100 font-medium tracking-wide">Mobile: 9005181160</p>
+      </div>
+    </header>
+
+    <!-- 2. Scrollable Content Area -->
+    <main class="flex-1 pb-8 space-y-3">
+
+      <!-- Greeting Banner -->
+      <section class="bg-white px-4 py-3.5 border-b border-slate-200/70">
+        <p class="text-[14px] text-slate-500 font-medium tracking-wide">
+          Thank You Mohd, Happy Journey!
+        </p>
+      </section>
+
+      <!-- Main Ticket Card Container -->
+      <div class="px-3">
+        <article class="bg-white rounded-xl shadow-sm overflow-hidden border border-slate-200/80">
+          <!-- Bright Green Top Strip -->
+          <div class="h-3 bg-[#86EFAC]"></div>
+
+          <!-- Dark Diamond-Patterned Hero Header -->
+          <div class="diamond-banner relative text-white flex items-stretch min-h-[178px] overflow-hidden">
+            <!-- Left Vertical Sidebar -->
+            <div class="w-9 border-r border-dashed border-white/70 flex items-center justify-center shrink-0 bg-black/25">
+              <span class="vertical-label text-[11px] font-bold text-white/90 uppercase whitespace-nowrap">
+                INDIAN RAILWAYS
+              </span>
+            </div>
+
+            <!-- Center Timer & Booking Metadata -->
+            <div class="flex-1 px-2 py-3.5 flex flex-col items-center justify-center text-center">
+              <p class="text-[14px] sm:text-[15px] font-bold tracking-wide text-white drop-shadow-sm">
+                Dynamic preview will close in
+              </p>
+
+              <!-- Live 5-Minute Countdown Timer -->
+              <div
+                class="countdown-row mt-1.5 text-[46px] font-extrabold text-[#FF1E1E] tracking-tight drop-shadow-[0_2px_6px_rgba(255,30,30,0.35)]"
+                aria-live="polite"
+                aria-label="Countdown timer"
+              >
+                <div id="minSlot" class="time-slot">
+                  <span class="time-digit">05</span>
+                </div>
+                <span class="time-colon">:</span>
+                <div id="secSlot" class="time-slot">
+                  <span class="time-digit">00</span>
+                </div>
+              </div>
+
+              <!-- Preview Expired State (hidden until 00:00) -->
+              <div id="expiredState" class="hidden mt-1.5 flex flex-col items-center gap-1">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-red-300">
+                  Preview Expired
+                </span>
+                <button
+                  type="button"
+                  id="restartTimerBtn"
+                  class="px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 border border-white/30 text-[11px] font-semibold text-white transition active:scale-95"
+                >
+                  Tap to Reset (05:00)
+                </button>
+              </div>
+
+              <p class="mt-2 text-[12px] font-medium text-white/90">
+                Ticket Booking Date &amp; Time
+              </p>
+              <p class="mt-0.5 text-[20px] font-extrabold text-[#FBBF24] tracking-tight leading-snug drop-shadow-sm">
+                26 Dec 2026, 19:20
+              </p>
+              <p class="mt-1 text-[12px] font-semibold text-white/90 tracking-widest">
+                R14776
+              </p>
+              <p class="mt-0.5 text-[11.5px] font-medium text-white/85">
+                Ticket is Non-Transferable
+              </p>
+            </div>
+
+            <!-- Right Vertical Sidebar -->
+            <div class="w-9 border-l border-dashed border-white/70 flex items-center justify-center shrink-0 bg-black/25">
+              <span class="vertical-label text-[12px] font-bold text-white/90 whitespace-nowrap">
+                 भारतीय रेल
+              </span>
+            </div>
+          </div>
+
+          <!-- Ticket Details Grid -->
+          <div class="px-3.5 pt-4 pb-3 space-y-3.5 text-[#1E293B]">
+            <!-- Row 1: Journey Ticket + ACTIVE badge -->
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <p class="text-[12px] text-slate-500 font-medium">Journey Ticket</p>
+                <p class="text-[15px] font-semibold tracking-wide text-slate-700 mt-0.5">XC4JEJ72E9</p>
+              </div>
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#DCFCE7] text-[#15803D] text-[12px] font-bold tracking-wide mt-1">
+                <span class="w-2 h-2 rounded-full bg-[#22C55E]"></span>
+                ACTIVE
+              </span>
+            </div>
+
+            <!-- Row 2: Source & Destination -->
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <p class="text-[12px] text-slate-500 font-medium">Source</p>
+                <p class="text-[14px] font-bold text-slate-800 mt-0.5 leading-snug">ANAND VIHAR TERMINAL</p>
+              </div>
+              <div class="text-right">
+                <p class="text-[12px] text-slate-500 font-medium">Destination</p>
+                <p class="text-[14px] font-bold text-slate-800 mt-0.5 leading-snug">VARANASI JN.</p>
+              </div>
+            </div>
+
+            <!-- Row 3: Distance & Passenger -->
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <p class="text-[12px] text-slate-500 font-medium">Distance</p>
+                <p class="text-[14px] font-bold text-slate-800 mt-0.5">745 km</p>
+              </div>
+              <div class="text-right">
+                <p class="text-[12px] text-slate-500 font-medium">Passenger</p>
+                <p class="text-[14px] font-bold text-slate-800 mt-0.5">1 Adult, 0 Child</p>
+              </div>
+            </div>
+
+            <!-- Row 4: Ticket Type & Train Types -->
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <p class="text-[12px] text-slate-500 font-medium">Ticket Type</p>
+                <p class="text-[14px] font-bold text-slate-800 mt-0.5">JOURNEY</p>
+              </div>
+              <div class="text-right">
+                <p class="text-[12px] text-slate-500 font-medium">Train Types</p>
+                <p class="text-[14px] font-bold text-slate-800 mt-0.5">SUPERFAST</p>
+              </div>
+            </div>
+
+            <!-- Row 5: Class & Fare -->
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <p class="text-[12px] text-slate-500 font-medium">Class</p>
+                <p class="text-[14px] font-bold text-slate-800 mt-0.5">SECOND</p>
+              </div>
+              <div class="text-right">
+                <p class="text-[12px] text-slate-500 font-medium">Fare</p>
+                <p class="text-[15px] font-bold text-slate-800 mt-0.5">₹260.00</p>
+              </div>
+            </div>
+
+            <!-- Route Pill Bar -->
+            <div class="bg-[#F8FAFC] border border-slate-200/80 rounded-lg px-3 py-2 flex items-center gap-2 text-[13px] font-semibold text-slate-700">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+              </svg>
+              <span>Via: GZB-ALJN-CNB-PRYJ</span>
+            </div>
+
+            <!-- Synthetic Reference ID -->
+            <p class="text-[13px] font-medium text-slate-600 tracking-wide">
+              IR:07AAAGM0289C1ZL
+            </p>
+
+            <!-- Subtle Divider with Ticket Notches -->
+            <div class="ticket-notch-row py-1">
+              <div class="border-t border-slate-200"></div>
+            </div>
+
+            <!-- Validity Note -->
+            <p class="text-[12px] text-slate-500 leading-relaxed pb-1">
+              *Valid for start of journey by 26/12/2026 or until departure of first train
+            </p>
+          </div>
+
+          <!-- Bright Green Bottom Strip -->
+          <div class="h-3 bg-[#86EFAC]"></div>
+        </article>
+      </div>
+
+      <!-- Pink/Red Warning Note Box -->
+      <div class="px-3">
+        <div class="bg-[#FEE2E2] rounded-xl px-4 py-3 text-center border border-red-100">
+          <p class="text-[12.5px] font-medium text-[#DC2626] leading-snug">
+            Note: This ticket is non refundable. Ticket is stored locally on the device. Please do not change your handset or perform factory reset.
+          </p>
+        </div>
+      </div>
+
+      <!-- Book Connecting Journey Outlined Button -->
+      <div class="px-3 pt-1">
+        <button
+          type="button"
+          id="connectingBtn"
+          class="w-full py-3 px-4 rounded-full bg-white border border-[#2176FF]/70 text-[#2176FF] font-semibold text-[14.5px] hover:bg-blue-50 active:scale-[0.99] transition shadow-sm"
+        >
+          Book Connecting Journey
+        </button>
+      </div>
+
+      <!-- Deterministic Canvas QR Code Card -->
+      <section class="bg-white py-6 px-4 flex flex-col items-center justify-center border-y border-slate-200/70">
+        <canvas
+          id="qrCanvas"
+          class="w-[228px] h-[228px] max-w-full"
+          aria-label="Synthetic demo ticket QR code"
+        ></canvas>
+      </section>
+
+      <!-- Do you know? Info Card -->
+      <section class="bg-white px-4 py-5 border-y border-slate-200/70 space-y-4">
+        <h2 class="text-[16px] font-bold text-slate-800">Do you know?</h2>
+        <div class="space-y-3.5 text-[14px] text-slate-600 leading-relaxed">
+          <p>Indian Railways recovers only 58% of cost of travel on an average.</p>
+          <p>
+            This synthetic ticket is generated for a personal demo user ID. Its sale or purchase is prohibited under the Demo Transit Rules.
+          </p>
+          <p>
+            For enquiry and integrated demo railway helpline, please dial <strong class="font-semibold text-slate-700">1800-000-139</strong>.
+          </p>
+        </div>
+      </section>
+
+      <!-- Interactive 5-Star Feedback Rating Card -->
+      <section class="bg-white px-4 py-5 border-t border-slate-200/70 space-y-4">
+        <h2 class="text-[16px] font-bold text-[#334155]">
+          How was your ticket booking experience ?
+        </h2>
+
+        <div>
+          <p class="text-[14px] font-medium text-slate-600 mb-2.5">Your Rating</p>
+          <div id="starContainer" class="flex items-center gap-2.5" role="radiogroup" aria-label="Rate your experience">
+            <!-- 5 Interactive Stars generated via JS -->
+          </div>
+        </div>
+
+        <!-- Description Textarea with Character Counter -->
+        <div class="relative">
+          <textarea
+            id="feedbackText"
+            maxlength="200"
+            rows="4"
+            placeholder="Description"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-[14px] text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2176FF]/40 focus:border-[#2176FF] resize-none transition"
+          ></textarea>
+          <span id="charCount" class="absolute bottom-3 right-3.5 text-[12px] text-slate-500 font-medium tabular-nums">
+            0/200
+          </span>
+        </div>
+
+        <!-- Full-Width Rounded Submit Button -->
+        <button
+          type="button"
+          id="submitFeedbackBtn"
+          disabled
+          class="w-full py-3.5 rounded-full text-[15px] font-semibold transition bg-[#D1D5DB] text-slate-600 cursor-not-allowed"
+        >
+          Submit
+        </button>
+      </section>
+    </main>
+
+    <!-- Non-blocking Confirmation Toast -->
+    <div
+      id="toast"
+      class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-slate-900/90 text-white text-[13px] font-medium shadow-lg whitespace-nowrap"
+      role="status"
+      aria-live="polite"
+    ></div>
+
+  </div>
+
+  <script>
+    /* ----------------------------------------------------------
+       Toast Helper
+    ---------------------------------------------------------- */
+    let toastTimeout = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      if (!toast) return;
+      toast.textContent = message;
+      toast.classList.remove('hidden', 'toast-show');
+      // Trigger reflow so animation replays cleanly
+      void toast.offsetWidth;
+      toast.classList.add('toast-show');
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('toast-show');
+      }, 2600);
+    }
+
+    /* ----------------------------------------------------------
+       Rock-Solid 5-Minute Countdown Timer with Falling Animation
+    ---------------------------------------------------------- */
+    const INITIAL_SECONDS = 5 * 60; // 05:00
+    let remainingSeconds = INITIAL_SECONDS;
+    let timerInterval = null;
+    let currentMins = '05';
+    let currentSecs = '00';
+
+    /**
+     * Animate a single slot (MM or SS) with a falling-down transition.
+     * Outgoing node drops out cleanly and is removed via setTimeout so
+     * animationend listeners can never stall or leak DOM nodes.
+     */
+    function animateSlot(slotId, oldVal, newVal) {
+      if (oldVal === newVal) return;
+      const slot = document.getElementById(slotId);
+      if (!slot) return;
+
+      // Ensure only the outgoing digit exists before adding the incoming digit
+      slot.innerHTML = '';
+
+      const outgoing = document.createElement('span');
+      outgoing.className = 'time-digit digit-exit';
+      outgoing.textContent = oldVal;
+
+      const incoming = document.createElement('span');
+      incoming.className = 'time-digit digit-enter';
+      incoming.textContent = newVal;
+
+      slot.appendChild(outgoing);
+      slot.appendChild(incoming);
+
+      // Safely remove the outgoing node after the 350ms animation completes
+      setTimeout(() => {
+        if (outgoing.parentNode === slot) {
+          slot.removeChild(outgoing);
+        }
+        incoming.classList.remove('digit-enter');
+      }, 380);
+    }
+
+    function setStaticSlot(slotId, value) {
+      const slot = document.getElementById(slotId);
+      if (!slot) return;
+      slot.innerHTML = `<span class="time-digit">${value}</span>`;
+    }
+
+    function startTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+
+      remainingSeconds = INITIAL_SECONDS;
+      currentMins = '05';
+      currentSecs = '00';
+
+      const expiredState = document.getElementById('expiredState');
+      if (expiredState) expiredState.classList.add('hidden');
+
+      setStaticSlot('minSlot', currentMins);
+      setStaticSlot('secSlot', currentSecs);
+
+      timerInterval = setInterval(() => {
+        if (remainingSeconds <= 0) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+          if (expiredState) expiredState.classList.remove('hidden');
+          return;
+        }
+
+        remainingSeconds -= 1;
+
+        const nextMins = String(Math.floor(remainingSeconds / 60)).padStart(2, '0');
+        const nextSecs = String(remainingSeconds % 60).padStart(2, '0');
+
+        // Animate minutes only when the minute value changes
+        if (nextMins !== currentMins) {
+          animateSlot('minSlot', currentMins, nextMins);
+          currentMins = nextMins;
+        }
+
+        // Animate seconds on every tick (falling straight into alignment with minutes)
+        if (nextSecs !== currentSecs) {
+          animateSlot('secSlot', currentSecs, nextSecs);
+          currentSecs = nextSecs;
+        }
+
+        if (remainingSeconds === 0) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+          if (expiredState) expiredState.classList.remove('hidden');
+          showToast('Preview expired. Tap to reset.');
+        }
+      }, 1000);
+    }
+
+    /* ----------------------------------------------------------
+       Deterministic High-Density Synthetic QR Code Canvas
+    ---------------------------------------------------------- */
+    function drawSyntheticQR(seedText) {
+      const canvas = document.getElementById('qrCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const modules = 49;
+      const scale = 6;
+      const size = modules * scale;
+
+      canvas.width = size;
+      canvas.height = size;
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, size, size);
+
+      function drawFinder(ox, oy) {
+        for (let r = 0; r < 7; r++) {
+          for (let c = 0; c < 7; c++) {
+            const isBorder = r === 0 || r === 6 || c === 0 || c === 6;
+            const isCenter = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+            ctx.fillStyle = (isBorder || isCenter) ? '#111827' : '#FFFFFF';
+            ctx.fillRect((ox + c) * scale, (oy + r) * scale, scale, scale);
+          }
+        }
+      }
+
+      let hash = 2166136261;
+      for (let i = 0; i < seedText.length; i++) {
+        hash ^= seedText.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      function nextBit() {
+        hash ^= hash << 13;
+        hash ^= hash >>> 17;
+        hash ^= hash << 5;
+        return (hash >>> 0) % 100 < 52;
+      }
+
+      ctx.fillStyle = '#111827';
+      for (let r = 0; r < modules; r++) {
+        for (let c = 0; c < modules; c++) {
+          const inTopLeft = r < 8 && c < 8;
+          const inTopRight = r < 8 && c >= modules - 8;
+          const inBottomLeft = r >= modules - 8 && c < 8;
+          if (inTopLeft || inTopRight || inBottomLeft) continue;
+
+          if (r === 6 || c === 6) {
+            if ((r + c) % 2 === 0) {
+              ctx.fillRect(c * scale, r * scale, scale, scale);
+            }
+            continue;
+          }
+
+          if (nextBit()) {
+            ctx.fillRect(c * scale, r * scale, scale, scale);
+          }
+        }
+      }
+
+      drawFinder(0, 0);
+      drawFinder(modules - 7, 0);
+      drawFinder(0, modules - 7);
+    }
+
+    /* ----------------------------------------------------------
+       Interactive 5-Star Feedback Rating
+    ---------------------------------------------------------- */
+    let currentRating = 0;
+    let hoverRating = 0;
+
+    function createStarSVG(filled) {
+      return `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
+             class="w-9 h-9 ${filled ? 'text-[#F59E0B] fill-[#F59E0B]' : 'text-slate-500 fill-none'}"
+             stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+        </svg>
+      `;
+    }
+
+    function renderStars() {
+      const container = document.getElementById('starContainer');
+      if (!container) return;
+      const activeCount = hoverRating || currentRating;
+      container.innerHTML = '';
+
+      for (let i = 1; i <= 5; i++) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'star-btn p-0.5 focus:outline-none';
+        btn.setAttribute('aria-label', `Rate ${i} out of 5 stars`);
+        btn.setAttribute('aria-checked', String(currentRating === i));
+        btn.innerHTML = createStarSVG(i <= activeCount);
+
+        btn.addEventListener('click', () => {
+          currentRating = i;
+          renderStars();
+          updateSubmitState();
+        });
+        btn.addEventListener('mouseenter', () => {
+          hoverRating = i;
+          renderStars();
+        });
+        btn.addEventListener('mouseleave', () => {
+          hoverRating = 0;
+          renderStars();
+        });
+
+        container.appendChild(btn);
+      }
+    }
+
+    function updateSubmitState() {
+      const textarea = document.getElementById('feedbackText');
+      const submitBtn = document.getElementById('submitFeedbackBtn');
+      const hasInput = currentRating > 0 || textarea.value.trim().length > 0;
+
+      submitBtn.disabled = !hasInput;
+      if (hasInput) {
+        submitBtn.className = 'w-full py-3.5 rounded-full text-[15px] font-semibold transition bg-[#2176FF] hover:bg-blue-700 text-white shadow-sm cursor-pointer active:scale-[0.99]';
+      } else {
+        submitBtn.className = 'w-full py-3.5 rounded-full text-[15px] font-semibold transition bg-[#D1D5DB] text-slate-600 cursor-not-allowed';
+      }
+    }
+
+    /* ----------------------------------------------------------
+       Initialize Everything Reliably on DOMContentLoaded
+    ---------------------------------------------------------- */
+    document.addEventListener('DOMContentLoaded', () => {
+      // Fullscreen is requested on opening. Most browsers require a user gesture,
+      // so the visible button (and the first tap/key press) retries it.
+      const fullscreenBtn = document.getElementById('fullscreenBtn');
+
+      async function enterFullscreen() {
+        try {
+          if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+            await document.documentElement.requestFullscreen();
+          }
+        } catch (error) {
+          // Browser blocked automatic fullscreen; the user can tap the button.
+        }
+        if (document.fullscreenElement && fullscreenBtn) {
+          fullscreenBtn.style.display = 'none';
+        }
+      }
+
+      enterFullscreen();
+
+      fullscreenBtn.addEventListener('click', enterFullscreen);
+      document.addEventListener('fullscreenchange', () => {
+        fullscreenBtn.style.display = document.fullscreenElement ? 'none' : 'block';
+      });
+
+      // Retry on the first genuine user interaction, as required by many browsers.
+      const retryFullscreen = () => {
+        if (!document.fullscreenElement) enterFullscreen();
+        window.removeEventListener('pointerdown', retryFullscreen);
+        window.removeEventListener('keydown', retryFullscreen);
+      };
+      window.addEventListener('pointerdown', retryFullscreen, { once: true });
+      window.addEventListener('keydown', retryFullscreen, { once: true });
+
+      // 1. Start reliable 5-minute countdown immediately
+      startTimer();
+
+      // 2. Wire reset button inside expired state
+      document.getElementById('restartTimerBtn').addEventListener('click', () => {
+        startTimer();
+        showToast('Preview timer reset to 05:00');
+      });
+
+      // 3. Draw deterministic synthetic QR code
+      drawSyntheticQR('INDIAN-RAILWAYS|XC4JEJ72E9|ANAND-VIHAR-VARANASI|MOHD|260.00');
+
+      // 4. Render interactive 5-star rating
+      renderStars();
+
+      // 5. Character counter & submit button state
+      const feedbackText = document.getElementById('feedbackText');
+      const charCount = document.getElementById('charCount');
+      feedbackText.addEventListener('input', () => {
+        charCount.textContent = `${feedbackText.value.length}/200`;
+        updateSubmitState();
+      });
+
+      document.getElementById('submitFeedbackBtn').addEventListener('click', () => {
+        if (currentRating === 0 && feedbackText.value.trim().length === 0) return;
+        showToast('Thank you! Your feedback has been submitted.');
+        currentRating = 0;
+        feedbackText.value = '';
+        charCount.textContent = '0/200';
+        renderStars();
+        updateSubmitState();
+      });
+
+      // 6. Header & connecting journey buttons
+      document.getElementById('backBtn').addEventListener('click', () => {
+        showToast('Demo screen: Back navigation tapped.');
+      });
+      document.getElementById('connectingBtn').addEventListener('click', () => {
+        showToast('Demo mode: Connecting journey booking is disabled.');
+      });
+    });
+  </script>
+</body>
+</html>
